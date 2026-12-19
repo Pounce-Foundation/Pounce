@@ -18,17 +18,17 @@ jobs:
     steps:
     - uses: actions/checkout@v6
 
-    # Cob's browser module is built with Cargo (`make wasm` in Cob v0.1.1), not Emscripten.
-    - name: Install Rust with the WebAssembly target
-      uses: dtolnay/rust-toolchain@stable
+    - uses: actions/setup-node@v4
       with:
-        targets: wasm32-unknown-unknown
+        node-version: 20
 
-    - name: Copy the Pounce front end
+    # the block engine, runtime and project format are plain JavaScript: tested without a browser
+    - name: Test
+      run: npm test
+
+    # Pounce is static HTML, CSS and ES modules: "building" is copying src/ to dist/
+    - name: Build the site
       run: sh scripts/build-site.sh
-
-    - name: Build Cob v0.1.1 from source to WebAssembly
-      run: bash scripts/build-wasm.sh
 
     - uses: actions/upload-pages-artifact@v3
       with:

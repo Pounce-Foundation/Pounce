@@ -1,44 +1,126 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Pounce – block coding for Cob</title>
-<link rel="stylesheet" href="css/pounce.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Pounce</title>
+  <meta name="description" content="Pounce: a block coding editor that runs in your browser.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/pounce.css">
 </head>
 <body>
-<header>
-  <h1>🌽 Pounce</h1>
-  <input id="title" aria-label="Project name" value="My Pounce project">
-  <span id="ver" class="ver">…</span>
-  <span class="sp"></span>
-  <button class="ghost" id="open">Open</button><button class="ghost" id="save">Save .pounce</button>
-  <select id="ex" class="ghost" aria-label="Examples"><option value="">Examples…</option></select><label class="ghost simple"><input type="checkbox" id="simple" checked> Simple blocks</label><button class="ghost" id="helpbtn" aria-label="How Pounce works">?</button><button class="ghost" id="clr">Clear</button>
-  <button class="run" id="run">▶ Run</button><button class="stop" id="stop" disabled>■ Stop</button>
-</header>
-<main>
-  <section><h2>Blocks</h2><div id="pal"></div></section>
-  <section><h2>Script</h2>
-    <div id="help" class="help"><b>How Pounce works</b>
-      <ol><li>Drag blocks into the <b>Script</b>. They run from top to bottom.</li>
-      <li><b>set</b> makes a variable: a box with a name that holds a value.</li>
-      <li><b>while</b> repeats the blocks inside it as long as its question is true. Make sure something inside changes, or it never stops!</li>
-      <li><b>if</b> runs the blocks inside it only when its question is true. Put an <b>else if</b> or <b>else</b> block directly under it for the other cases.</li>
-      <li><b>ask</b> blocks ask a question and wait for you to type an answer in the <b>Console</b>. Use the number one when you want to do math with the answer.</li>
-      <li>A <b>recipe</b> block is a set of blocks you give a name, so you can use it again and again. Put a <b>serve</b> block inside to hand a value back, and use the <b>run</b> block (or the name in math) to use it.</li>
-      <li><b>Standard library</b> blocks are ready-made tools for words and numbers, like <b>kernel_upper</b> or <b>scatter_rand</b>.</li>
-      <li>Press <b>Run</b>. The <b>Console</b> shows what happened. Red blocks mean something needs fixing.</li></ol>
-      <button id="gotit">Got it</button></div>
-    <div id="ws"></div>
-    <p class="modline">Modules for <code>shuck</code>: <span id="mods">none</span> <button id="addmod">Add .cob</button></p></section>
-  <aside>
-    <section><div class="bar"><h2>Cob code</h2><button id="cp">Copy</button><button id="cob">Save .cob</button></div><pre id="code"></pre></section>
-    <section><div class="bar"><h2>Console</h2></div><pre id="out" aria-live="polite"></pre></section>
-  </aside>
-</main>
-<footer>Pounce is made with the Cob Software Foundation and the Pouce Foundation. Runs a WebAssembly build of <code>cob_interp</code> compiled from Cob's source.</footer>
-<input type="file" id="file" accept=".pounce,.zip" hidden>
-<input type="file" id="mfile" accept=".cob" multiple hidden>
-<script type="module" src="js/main.js"></script>
+  <header class="topbar">
+    <div class="brand"><img src="favicon.svg" alt="" width="30" height="30"><span>Pounce</span></div>
+    <nav class="menus" aria-label="Project">
+      <button type="button" id="btn-file" class="menu-btn" aria-haspopup="true">File</button>
+      <button type="button" id="btn-edit" class="menu-btn" aria-haspopup="true">Edit</button>
+    </nav>
+    <input id="project-title" class="project-title" type="text" maxlength="100" value="Untitled" aria-label="Project title" spellcheck="false">
+    <div class="spacer"></div>
+    <span id="status" class="status" role="status"></span>
+  </header>
+
+  <main class="layout">
+    <section class="editor" aria-label="Editor">
+      <nav class="tabs" role="tablist">
+        <button type="button" role="tab" id="tab-code" class="tab active" aria-selected="true">
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M8 6 L3 12 L8 18 M16 6 L21 12 L16 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg> Code</button>
+        <button type="button" role="tab" id="tab-costumes" class="tab" aria-selected="false">
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 18 L9 11 L13 15 L16 12 L20 18 Z M7 8 a2 2 0 1 0 0.01 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg> <span id="tab-costumes-label">Costumes</span></button>
+        <button type="button" role="tab" id="tab-sounds" class="tab" aria-selected="false">
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 10 H8 L13 5 V19 L8 14 H4 Z M16 9 Q19 12 16 15" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg> Sounds</button>
+      </nav>
+
+      <div id="panel-code" class="panel panel-code">
+        <nav id="categories" class="categories" aria-label="Block categories"></nav>
+        <div id="flyout" class="flyout" aria-label="Blocks"></div>
+        <div id="workspace" class="workspace" aria-label="Scripts"></div>
+      </div>
+      <div id="panel-costumes" class="panel panel-assets" hidden></div>
+      <div id="panel-sounds" class="panel panel-assets" hidden></div>
+    </section>
+
+    <aside class="right" aria-label="Stage and sprites">
+      <div class="stage-bar">
+        <button type="button" id="btn-flag" class="run-btn flag" title="Go (green flag)" aria-label="Green flag">
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5,21 V3 M5,4 C9,1 12,7 17,4 V14 C12,17 9,11 5,14" fill="#4CBF56" stroke="#2E8F38" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></svg></button>
+        <button type="button" id="btn-stop" class="run-btn stop" title="Stop" aria-label="Stop">
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8 3 H16 L21 8 V16 L16 21 H8 L3 16 V8 Z" fill="#EC5959" stroke="#B83B3B" stroke-width="2" stroke-linejoin="round"/></svg></button>
+        <div class="spacer"></div>
+        <button type="button" id="btn-small-stage" class="icon-btn" title="Small stage" aria-label="Small stage"><svg viewBox="0 0 24 24" width="18" height="18"><rect x="3" y="5" width="9" height="14" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="15" y="5" width="6" height="4" rx="1" fill="currentColor"/></svg></button>
+        <button type="button" id="btn-normal-stage" class="icon-btn active" title="Normal stage" aria-label="Normal stage"><svg viewBox="0 0 24 24" width="18" height="18"><rect x="3" y="5" width="18" height="14" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+        <button type="button" id="btn-fullscreen" class="icon-btn" title="Full screen" aria-label="Full screen"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M4 9 V4 H9 M15 4 H20 V9 M20 15 V20 H15 M9 20 H4 V15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+      <div id="stage-wrap" class="stage-wrap"></div>
+
+      <div class="sprite-pane">
+        <div class="sprite-info">
+          <label class="f f-name">Sprite <input id="sprite-name" type="text" maxlength="40" spellcheck="false"></label>
+          <label class="f">x <input id="sprite-x" type="number" step="1"></label>
+          <label class="f">y <input id="sprite-y" type="number" step="1"></label>
+          <div class="f show-toggle" role="group" aria-label="Show">Show
+            <button type="button" id="sprite-show" class="icon-btn" title="Show" aria-label="Show sprite"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M2 12 Q12 2 22 12 Q12 22 2 12 Z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3.2" fill="currentColor"/></svg></button>
+            <button type="button" id="sprite-hide" class="icon-btn" title="Hide" aria-label="Hide sprite"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M2 12 Q12 2 22 12 Q12 22 2 12 Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 20 L20 4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+          </div>
+          <label class="f">Size <input id="sprite-size" type="number" step="1" min="5" max="1000"></label>
+          <label class="f">Direction <input id="sprite-dir" type="number" step="1"></label>
+        </div>
+        <div class="sprite-row">
+          <div id="sprite-list" class="sprite-list" role="listbox" aria-label="Sprites"></div>
+          <button type="button" id="btn-add-sprite" class="add-sprite" title="Add a sprite" aria-label="Add a sprite">+</button>
+          <button type="button" id="stage-selector" class="stage-selector" title="Stage and backdrops">
+            <span class="stage-thumb"><img id="stage-thumb" alt=""></span><span>Stage</span>
+          </button>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="footer">
+    Pounce is an independent project. It is not affiliated with, endorsed by or sponsored by the Scratch Foundation, the Scratch Team or CodeTorch. &ldquo;Scratch&rdquo; is a trademark of the Scratch Foundation.
+  </footer>
+
+  <dialog id="modal" class="modal">
+    <form method="dialog" id="modal-form">
+      <h2 id="modal-title"></h2>
+      <input id="modal-input" type="text" maxlength="60" autocomplete="off" spellcheck="false">
+      <fieldset id="modal-scope" class="scope" hidden>
+        <label><input type="radio" name="scope" value="all" checked> For all sprites</label>
+        <label><input type="radio" name="scope" value="this"> For this sprite only</label>
+      </fieldset>
+      <div class="modal-buttons">
+        <button type="button" id="modal-cancel">Cancel</button>
+        <button type="submit" id="modal-ok" class="primary">OK</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="confirm" class="modal">
+    <form method="dialog" id="confirm-form">
+      <h2 id="confirm-text"></h2>
+      <div class="modal-buttons">
+        <button type="button" id="confirm-cancel">Cancel</button>
+        <button type="button" id="confirm-ok" class="primary">OK</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="copy-dialog" class="modal">
+    <h2>Copy your project</h2>
+    <p class="hint">This page cannot save files here. Copy the text below into a file named <b>project.json</b>; Pounce opens it from File &rarr; Open.</p>
+    <textarea id="copy-text" readonly rows="10"></textarea>
+    <div class="modal-buttons">
+      <button type="button" id="copy-close">Close</button>
+      <button type="button" id="copy-ok" class="primary">Copy</button>
+    </div>
+  </dialog>
+
+  <input id="file-open" type="file" accept=".pounce,.json,application/json" hidden>
+  <input id="file-image" type="file" accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml" hidden>
+  <input id="file-audio" type="file" accept="audio/*" hidden>
+  <div id="toast" class="toast" role="alert" hidden></div>
+
+  <script type="module" src="js/main.js"></script>
 </body>
 </html>

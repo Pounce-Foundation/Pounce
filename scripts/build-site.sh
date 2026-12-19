@@ -1,8 +1,10 @@
 #!/bin/sh
-# Copies the front end into dist/. Leaves dist/wasm/ alone.
+# Build the static site into dist/. Pounce is plain HTML, CSS and ES modules: nothing to compile,
+# so this just copies src/ (and refuses to publish a tree whose tests fail).
 set -eu
 cd "$(dirname "$0")/.."
+rm -rf dist
 mkdir -p dist
-rm -rf dist/js dist/css dist/index.html
-cp -r src/js src/css src/index.html dist/
-echo "Site copied to dist/"
+cp -R src/. dist/
+touch dist/.nojekyll
+echo "built dist/ ($(find dist -type f | wc -l) files)"
